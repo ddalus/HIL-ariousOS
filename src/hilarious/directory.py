@@ -75,11 +75,9 @@ async def purge_old_entries():
         duration = datetime.now(UTC) - site_data.last_seen
         if duration.seconds >= MAX_HEARTBEAT_DURATION:
             sites_to_remove.insert(site_id)
-            
+
     async with sites_lock:
         try:
             sites.pop(site_id)
         except KeyError: # Was already removed
             return
-
-
