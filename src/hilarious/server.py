@@ -1,4 +1,6 @@
 
+from os import getenv
+
 import yaml
 
 from fastapi import FastAPI, Body, HTTPException
@@ -31,6 +33,15 @@ class JobInput(BaseModel):
 @app.get("/")
 def home():
     return {"message": "HIL-ariousOS Home Server online"}
+
+
+@app.get("/site_id")
+def get_id():
+    site_id = getenv("SITE_ID")
+    if not site_id:
+        raise HTTPException(status_code=503, detail="Server site ID is not configured")
+
+    return {"site_id": site_id}
 
 
 # lists all submited jobs
