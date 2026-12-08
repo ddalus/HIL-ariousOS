@@ -1,0 +1,15 @@
+
+name: solar-grid-test
+user_id: researcher01
+
+required_resources:
+  - resource_type: cpu_cores
+    quantity: 4
+
+  - resource_type: solar_panels
+    quantity: 2
+    site_id: UML
+
+  - resource_type: recloser
+    quantity: 1
+    site_id: NYU
