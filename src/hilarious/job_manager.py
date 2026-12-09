@@ -1,5 +1,13 @@
 
+from . import scheduler
 from .models import Job, JobStatus
+
+# Allowed job state transititons
+_ALLOWED_TRANSITIONS = {
+    JobStatus.SUBMITTED: (JobStatus.WAITING,),
+    JobStatus.WAITING: (JobStatus.RUNNING,),
+    JobStatus.RUNNING: (JobStatus.WAITING, JobStatus.COMPLETED, JobStatus.FAILED),
+}
 
 
 class JobManager:
@@ -29,8 +37,24 @@ class JobManager:
         if job is None:
             return False
 
+        previous_status = job.status
+        if (
+            not isinstance(previous_status, JobStatus)
+            or not isinstance(new_status, JobStatus)
+            or new_status not in _ALLOWED_TRANSITIONS.get(previous_status, ())
+        ):
+            raise ValueError(f"Invalid job status transition: {previous_status} -> {new_status}")
+
         job.status = new_status
+        if previous_status is JobStatus.SUBMITTED and new_status is JobStatus.WAITING:
+            self.schedule_job(job_id)
         return True
+
+    def schedule_job(self, job_id: str) -> None:
+        job = self.get_job(job_id)
+        if job is None:
+            raise ValueError(f"Job {job_id} not found")
+        scheduler.schedulejob(job)
 
     def list_jobs(self) -> list[Job]:
         # returns all the store jobs

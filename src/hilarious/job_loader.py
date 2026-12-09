@@ -2,7 +2,7 @@
 from pathlib import Path
 import yaml
 
-from .models import Job, ResourceRequest
+from .models import DEFAULT_SIMULATED_TIME, Job, ResourceRequest
 
 
 def load_job_from_yaml(file_path: str | Path) -> Job:
@@ -17,7 +17,8 @@ def load_job_from_yaml(file_path: str | Path) -> Job:
 
     name = data.get("name")
     user_id = data.get("user_id")
-    resources = data.get("required_resources")
+    requested_resources = data.get("required_resources")
+    simulated_time = data.get("simulated_time")
 
     # validating firlds
     if not isinstance(name, str) or not name.strip():
@@ -26,12 +27,15 @@ def load_job_from_yaml(file_path: str | Path) -> Job:
     if not isinstance(user_id, str) or not user_id.strip():
         raise ValueError("Job must have a valid user_id")
 
-    if not isinstance(resources, list) or not resources:
+    if not isinstance(requested_resources, list) or not requested_resources:
         raise ValueError("Job must request at least one resource")
+
+    if type(simulated_time) is not int or simulated_time < 0:
+        raise ValueError("simulated_time must be a non-negative integer")
 
     resource_requests = []
 
-    for index, resource in enumerate(resources):
+    for index, resource in enumerate(requested_resources):
 
         if not isinstance(resource, dict):
             raise ValueError(f"Resource {index} must be a mapping")
@@ -63,7 +67,8 @@ def load_job_from_yaml(file_path: str | Path) -> Job:
     job = Job(
         name=name,
         user_id=user_id,
-        required_resources=resource_requests
+        required_resources=resource_requests,
+        simulated_time=simulated_time,
     )
 
     return job

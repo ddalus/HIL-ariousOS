@@ -7,13 +7,20 @@ from fastapi import FastAPI, Body, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, ValidationError
 
-from .models import Job, ResourceRequest
+from .models import DEFAULT_SIMULATED_TIME, Job, JobStatus, ResourceRequest
 from .job_manager import JobManager
+from .resource_manager import ResourceManager, set_manager
 
 
-# creates server and job mangaer
+# creates server and job/resource managers
 app = FastAPI(title="HIL-ariousOS Home Server")
-manager = JobManager()
+job_manager = JobManager()
+site_id = getenv("SITE_ID")
+if not site_id:
+    raise RuntimeError("SITE_ID is not configured")
+resource_manager = ResourceManager(site_id)
+set_manager(resource_manager)
+
 
 
 class ResourceInput(BaseModel):
@@ -27,6 +34,7 @@ class JobInput(BaseModel):
     name: str = Field(min_length=1)
     user_id: str = Field(min_length=1)
     required_resources: list[ResourceInput] = Field(min_length=1)
+    simulated_time: int = Field(default=DEFAULT_SIMULATED_TIME, ge=0, strict=True)
 
 
 # checks server is running
@@ -37,23 +45,19 @@ def home():
 
 @app.get("/site_id")
 def get_id():
-    site_id = getenv("SITE_ID")
-    if not site_id:
-        raise HTTPException(status_code=503, detail="Server site ID is not configured")
-
-    return {"site_id": site_id}
+    return {"site_id": resource_manager.site_id}
 
 
 # lists all submited jobs
 @app.get("/jobs")
 def list_jobs():
-    return jsonable_encoder(manager.list_jobs())
+    return jsonable_encoder(job_manager.list_jobs())
 
 
 # find one job by uuid
 @app.get("/jobs/{job_id}")
 def get_job(job_id: str):
-    job = manager.get_job(job_id)
+    job = job_manager.get_job(job_id)
 
     if job is None:
         raise HTTPException(
@@ -62,6 +66,14 @@ def get_job(job_id: str):
         )
 
     return jsonable_encoder(job)
+
+
+@app.post("/jobs/{job_id}/start")
+def start_job(job_id: str):
+    if not job_manager.update_status(job_id, JobStatus.RUNNING):
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    return {"job_id": job_id, "status": JobStatus.RUNNING.value}
 
 
 # submit yaml
@@ -93,14 +105,16 @@ def submit_job(
     job = Job(
         name=submission.name,
         user_id=submission.user_id,
-        required_resources=resources
+        required_resources=resources,
+        simulated_time=submission.simulated_time,
     )
 
     # Store the job
-    manager.submit_job(job)
+    job_manager.submit_job(job)
 
     return {
         "job_id": job.job_id,
         "name": job.name,
         "status": job.status.value
     }
+

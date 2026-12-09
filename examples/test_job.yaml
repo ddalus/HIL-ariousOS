@@ -13,3 +13,6 @@ required_resources:
   - resource_type: recloser
     quantity: 1
     site_id: NYU
+
+# Time in seconds it would take to simulate job execution
+simulated_time: 1

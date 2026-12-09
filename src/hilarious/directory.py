@@ -46,7 +46,7 @@ async def register(registration: RegistrationInput) -> RegisteredSite:
             last_seen=datetime.now(UTC),
         )
         sites[site.site_id] = site
-    return site
+        return site
 
 # Remove a Site's registration from the directory
 @app.post("/unregister", status_code=204)
@@ -66,17 +66,20 @@ async def heartbeat(request: SiteInput) -> RegisteredSite:
             raise HTTPException(status_code=404, detail="Site is not registered")
 
         site.last_seen = datetime.now(UTC)
-    return site
+        return site
 
 # TODO: are dicts() thread-safe?
-async def purge_old_entries():
+# Precondition: sites_lock MUST be held before calling this function
+def purge_old_entries():
+    if not sites_lock.locked():
+        raise RuntimeError("purge_old_entries: sites_lock not locked")
     sites_to_remove = []
     for site_id, site_data in sites.items(): # Copy to separate dict, otherwise dictionary can change when this runs
         duration = datetime.now(UTC) - site_data.last_seen
         if duration.seconds >= MAX_HEARTBEAT_DURATION:
-            sites_to_remove.insert(site_id)
+            sites_to_remove.append(site_id)
 
-    async with sites_lock:
+    for site_id in sites_to_remove:
         try:
             sites.pop(site_id)
         except KeyError: # Was already removed
