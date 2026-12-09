@@ -60,6 +60,14 @@ class JobResult:
     error: str | None = None
 
 
+@dataclass
+class Results:
+    """Job execution time in whole seconds and any output it produced."""
+
+    elapsed_time: int = 0
+    data: list[object] = field(default_factory=list)
+
+
 # sumbiited HIl excprment
 @dataclass
 class Job:
@@ -75,10 +83,5 @@ class Job:
     # Initialize default status
     status: JobStatus = JobStatus.SUBMITTED
 
-    # Results that will be returned to the caller
-    # note: field(default_factory) required if we want defaults in dataclass
-    # and not in __init__ function
-    results: list[JobResult] = field(
-        default_factory=list
-    )
+    results: Results = field(default_factory=Results)
     simulated_time: int = DEFAULT_SIMULATED_TIME

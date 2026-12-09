@@ -1,29 +1,29 @@
 
 import json
 from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from threading import Event
 from time import monotonic, sleep
 
 import pytest
-import yaml
 from fastapi.testclient import TestClient
 
 
-JOB_PATH = Path(__file__).resolve().parents[1] / "examples" / "test_job.yaml"
+JOB_PATH = Path(__file__).resolve().parents[1] / "examples" / "test_local_job.yaml"
 
 
-def test_yaml_job_completes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from src.hilarious import executor, resource_manager, scheduler
-    from src.hilarious.models import JobStatus
+@contextmanager
+def site_client(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    site_id: str,
+    inventory: tuple[tuple[str, int], ...],
+) -> Iterator[TestClient]:
+    from src.hilarious import resource_manager, scheduler
 
-    site_id = "UML"
-    job_input = yaml.safe_load(JOB_PATH.read_text(encoding="utf-8"))
-    job_input["required_resources"] = [
-        request for request in job_input["required_resources"]
-        if request.get("site_id") in (None, site_id)
-    ]
-    inventory_path = tmp_path / "resources.json"
+    inventory_path = tmp_path / f"resources_{site_id}.json"
     inventory_path.write_text(
         json.dumps([
             {
@@ -36,15 +36,30 @@ def test_yaml_job_completes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
                 "category": "other",
                 "available": True,
             }
-            for resource_type, quantity in (("cpu_cores", 4), ("solar_panels", 2))
+            for resource_type, quantity in inventory
         ]),
         encoding="utf-8",
     )
-    monkeypatch.setenv("SITE_ID", site_id)
-    monkeypatch.setenv("RESOURCE_FILE", str(inventory_path))
-    monkeypatch.delenv("RESOURCES_DIR", raising=False)
+    with monkeypatch.context() as site:
+        site.setenv("SITE_ID", site_id)
+        site.setenv("RESOURCE_FILE", str(inventory_path))
+        site.delenv("RESOURCES_DIR", raising=False)
 
-    from src.hilarious import server
+        from src.hilarious import server
+
+        manager = resource_manager.ResourceManager(site_id)
+        site.setattr(server, "resource_manager", manager)
+        site.setattr(resource_manager, "_manager", manager)
+        site.setattr(server, "job_manager", server.JobManager())
+        site.setattr(scheduler, "_job_queue", deque())
+
+        with TestClient(server.app) as client:
+            yield client
+
+
+def test_yaml_job_completes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from src.hilarious import executor
+    from src.hilarious.models import JobStatus
 
     execution_started = Event()
     finish_execution = Event()
@@ -55,14 +70,11 @@ def test_yaml_job_completes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
             raise TimeoutError("Smoke test did not release the running job")
 
     monkeypatch.setattr(executor, "sleep", pause_execution)
-    monkeypatch.setattr(resource_manager, "_manager", resource_manager.ResourceManager(site_id))
-    monkeypatch.setattr(server, "job_manager", server.JobManager())
-    monkeypatch.setattr(scheduler, "_job_queue", deque())
 
-    with TestClient(server.app) as client:
+    with site_client(monkeypatch, tmp_path, "UML", (("cpu_cores", 4), ("solar_panels", 2))) as client:
         submission = client.post(
             "/jobs",
-            content=yaml.safe_dump(job_input),
+            content=JOB_PATH.read_bytes(),
             headers={"Content-Type": "application/x-yaml"},
         )
         submission.raise_for_status()

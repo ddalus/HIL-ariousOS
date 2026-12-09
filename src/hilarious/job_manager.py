@@ -1,6 +1,9 @@
 
-from . import scheduler
-from .models import Job, JobStatus
+from collections.abc import Iterable, Mapping
+
+from .models import Job, JobStatus, Resource
+from .remote_resource_manager import RemoteResourceManager
+from .resource_manager import ResourceManager
 
 # Allowed job state transititons
 _ALLOWED_TRANSITIONS = {
@@ -50,6 +53,8 @@ class JobManager:
 
     # Move a submitted job to WAITING and enqueue it; return False if missing.
     def schedule_job(self, job_id: str) -> bool:
+        from . import scheduler
+
         job = self.get_job(job_id)
         if job is None:
             return False
@@ -60,6 +65,29 @@ class JobManager:
             return False
         scheduler.schedulejob(job)
         return True
+
+    # Release local and remote resources from a job
+    @staticmethod
+    def release(
+        job_id: str,
+        reservations: Iterable[tuple[Resource, int]],
+        *,
+        local_manager: ResourceManager,
+        remote_managers: Mapping[str, RemoteResourceManager],
+    ) -> None:
+        """Release each reservation at its owning site, even if one release fails."""
+        errors: list[Exception] = []
+        for resource, quantity in reservations:
+            try:
+                if resource.site_id == local_manager.site_id:
+                    local_manager.release(resource, quantity, job_id=job_id)
+                else:
+                    remote_managers[resource.site_id].release(resource, quantity, job_id=job_id)
+            except Exception as error:
+                error.add_note(f"Job {job_id}, resource {resource.site_id}/{resource.resource_id}")
+                errors.append(error)
+        if errors:
+            raise ExceptionGroup(f"Could not release all resources for job {job_id}", errors)
 
     # Return all registered jobs.
     def list_jobs(self) -> list[Job]:

@@ -69,6 +69,14 @@ def get_id():
     return {"site_id": resource_manager.site_id}
 
 
+@app.get("/resources")
+def list_resources():
+    return jsonable_encoder([
+        resource for resource in resource_manager.list_resources()
+        if resource.site_id == resource_manager.site_id
+    ])
+
+
 # lists all submited jobs
 @app.get("/jobs")
 def list_jobs():
