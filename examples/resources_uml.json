@@ -1,26 +1,22 @@
 [
 	{
 		"resource_id": "UML-SOLAR-001",
-		"resource_type": "solar_panel",
-        "resource_description": "UML's solar panel array on top of Ball",
+		"resource_type": "solar_panels",
+		"resource_description": "UML's solar panel array on top of Ball, rated at 4 kW per panel.",
 		"site_id": "UML",
 		"simulator_id": "UML-SIM-001",
-		"quantity": 2,
+		"total_quantity": 2,
 		"category": "source",
-		"local_only": false,
-		"available": true,
-		"generation_capacity": 4,
-		"_comments": {
-			"resource_id": "Unique ID for this inventory entry.",
-			"resource_type": "Resource name used in job requests.",
-            "resource_description": "Optional description of resource (not parsed).",
-			"site_id": "Site that owns the resource.",
-			"simulator_id": "Simulator that hosts the resource.",
-			"quantity": "Number of resources available for scheduling at the site.",
-			"category": "Role in the system: source, sink, interconnect, or other.",
-			"local_only": "When true, only jobs on the same node may use the resource.",
-			"available": "Whether the scheduler may allocate the resource to jobs.",
-			"generation_capacity": "Rated generation capacity per panel in kW."
-		}
+		"available": true
+	},
+	{
+		"resource_id": "UML-CPU-001",
+		"resource_type": "cpu_cores",
+		"resource_description": "CPU cores allocated to the UML simulator.",
+		"site_id": "UML",
+		"simulator_id": "UML-SIM-001",
+		"total_quantity": 4,
+		"category": "other",
+		"available": true
 	}
 ]

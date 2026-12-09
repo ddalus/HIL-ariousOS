@@ -1,8 +1,12 @@
 
+import json
 from asyncio import to_thread
 from contextlib import asynccontextmanager
+from http.client import HTTPException as HTTPClientError
+from logging import getLogger
 from os import getenv
 from threading import Event, Thread
+from urllib.request import Request, urlopen
 
 import yaml
 
@@ -15,9 +19,35 @@ from .models import DEFAULT_SIMULATED_TIME, Job, JobStatus, Resource, ResourceRe
 from .job_manager import JobManager
 from .resource_manager import ReservationError, ResourceManager, set_manager
 
-# Non-blocking polling for scheduler queue
+_logger = getLogger(__name__)
+
+
+def _register_with_directory(site_id: str) -> None:
+    directory_url = getenv("DIRECTORY_URL")
+    site_url = getenv("SITE_URL")
+    if directory_url and site_url:
+        try:
+            request = Request(
+                f"{directory_url.rstrip('/')}/register",
+                data=json.dumps({"site_id": site_id, "base_url": site_url}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(request, timeout=5):
+                return
+        except (OSError, HTTPClientError, ValueError):
+            pass
+
+    _logger.warning(
+        "error: unable to register with directory server %s. Jobs must be local-only",
+        directory_url or "(DIRECTORY_URL not set)",
+    )
+
+
+# Non-blocking polling for scheduler queue, and registers this server w/ the directory
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    await to_thread(_register_with_directory, resource_manager.site_id)
     stop = Event()
     worker = Thread(target=scheduler.poll_queue, args=(stop,), name="scheduler")
     worker.start()
@@ -29,6 +59,8 @@ async def lifespan(_app: FastAPI):
 
 
 # creates server and job/resource managers
+# Lifespan is a handler that runs at the beginning or end of applicaiton lifecycle
+# i.e. startup and shutdown. Is from Starlette
 app = FastAPI(title="HIL-ariousOS Home Server", lifespan=lifespan)
 job_manager = JobManager()
 site_id = getenv("SITE_ID")

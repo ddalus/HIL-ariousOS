@@ -34,7 +34,9 @@ class ResourceManager:
         if not isinstance(records, list):
             raise ValueError(f"{resource_file} must contain a JSON array")
 
-        self.resources: list[Resource] = [Resource(**record) for record in records]
+        self.resources: list[Resource] = [
+            Resource(**{**record, "scheduled_quantity": 0}) for record in records
+        ]
         self._lock = Lock()
         self._reservations: dict[str | None, dict[str, tuple[Resource, int]]] = {}
 

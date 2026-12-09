@@ -6,6 +6,7 @@ from enum import Enum
 # Default time a job will take if missing simulated_time field
 # in its YAML definition
 DEFAULT_SIMULATED_TIME = 0
+SIMULATED_TIME_ENGINE = "SimulatedTime"
 
 
 class JobStatus(str, Enum):
@@ -35,6 +36,8 @@ class Resource:
     scheduled_quantity: int
     category: str  # source, sink, interconnect, other
     available: bool
+    resource_description: str = field(default="", kw_only=True)
+    execution_engine: str = field(default=SIMULATED_TIME_ENGINE, kw_only=True)
 
 
 @dataclass

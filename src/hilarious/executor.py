@@ -1,7 +1,7 @@
 from time import monotonic, sleep
 
 from .job_manager import JobManager
-from .models import Job, JobStatus, Resource, ResourceRequest
+from .models import SIMULATED_TIME_ENGINE, Job, JobStatus, Resource, ResourceRequest
 from .remote_resource_manager import RemoteResourceManager
 from .resource_manager import ReservationError, get_manager
 
@@ -35,8 +35,10 @@ def _reserve_remote_request(
 	raise ReservationError(f"Insufficient capacity for {request.resource_type} at {request.site_id}")
 
 
-def execute(job: Job) -> bool:
+def execute(job: Job, execution_engine: str) -> bool:
 	"""Simulate a waiting job once all local and remote resources are reserved."""
+	if execution_engine != SIMULATED_TIME_ENGINE:
+		raise ValueError(f"Unsupported execution engine: {execution_engine!r}")
 	if job.status is not JobStatus.WAITING:
 		raise ValueError("Only waiting jobs can be executed")
 
@@ -67,6 +69,13 @@ def execute(job: Job) -> bool:
 				_reserve_remote_request(remote_managers[site_id], request, job_id, reservations)
 		except ReservationError:
 			return False
+
+		for resource, _ in reservations:
+			if resource.execution_engine != execution_engine:
+				raise ValueError(
+					f"Resource {resource.resource_id} uses unsupported execution engine "
+					f"{resource.execution_engine!r}"
+				)
 
 		job.status = JobStatus.RUNNING
 		started_at = monotonic()

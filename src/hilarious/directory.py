@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from asyncio import Lock
 
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field, HttpUrl
 
 sites_lock = Lock() # Lock for accesses to the dictionary site
@@ -22,6 +23,18 @@ class RegisteredSite(RegistrationInput):
 
 
 sites: dict[str, RegisteredSite] = {}
+
+# Return a "pretty list" of registered sites
+@app.get("/", response_class=PlainTextResponse)
+async def get_root() -> str:
+    registered_sites = sorted(await get_list(), key=lambda site: site.site_id)
+    lines = ["Directory server", "", "Registered sites:"]
+    if registered_sites:
+        lines.extend(f"- {site.site_id}: {site.base_url}" for site in registered_sites)
+    else:
+        lines.append("No sites registered.")
+    return "\n".join(lines) + "\n"
+
 
 # Return list of registered Sites
 @app.get("/get_list")

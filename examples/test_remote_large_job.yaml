@@ -1,0 +1,36 @@
+name: multi-site-grid-test
+user_id: researcher01
+
+required_resources:
+  - resource_type: cpu_cores
+    quantity: 4
+    site_id: UML
+  - resource_type: solar_panels
+    quantity: 2
+    site_id: UML
+  - resource_type: recloser
+    quantity: 2
+    site_id: NYU
+  - resource_type: circuit_breaker
+    quantity: 5
+    site_id: NYU
+  - resource_type: distribution_transformer
+    quantity: 5
+    site_id: NYU
+  - resource_type: solar_panels
+    quantity: 11
+    site_id: NYU
+  - resource_type: solar_inverter
+    quantity: 2
+    site_id: NYU
+  - resource_type: battery_storage
+    quantity: 2
+    site_id: NYU
+  - resource_type: resistive_load_bank
+    quantity: 3
+    site_id: NYU
+  - resource_type: protection_relay
+    quantity: 6
+    site_id: NYU
+
+simulated_time: 1

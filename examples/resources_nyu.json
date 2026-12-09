@@ -1,0 +1,202 @@
+[
+  {
+    "resource_id": "NYU-RECLOSER-001",
+    "resource_type": "recloser",
+    "resource_description": "Three-phase vacuum recloser, 15.5 kV class, 630 A continuous.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-FEEDER-01",
+    "total_quantity": 3,
+    "category": "protection",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-BREAKER-001",
+    "resource_type": "circuit_breaker",
+    "resource_description": "Draw-out vacuum circuit breaker, 15 kV class, 1,200 A continuous, 25 kA interrupting.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-FEEDER-01",
+    "total_quantity": 5,
+    "category": "protection",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-XFMR-001",
+    "resource_type": "distribution_transformer",
+    "resource_description": "Three-phase pad-mounted transformer, 750 kVA, 13.2 kV primary and 480Y/277 V secondary.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-FEEDER-01",
+    "total_quantity": 2,
+    "category": "interconnect",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-XFMR-002",
+    "resource_type": "distribution_transformer",
+    "resource_description": "Single-phase pole-mounted transformer, 50 kVA, 7.62 kV primary and 120/240 V secondary.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-FEEDER-01",
+    "total_quantity": 7,
+    "category": "interconnect",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-REG-001",
+    "resource_type": "voltage_regulator",
+    "resource_description": "Single-phase step voltage regulator, 7.62 kV, 200 A, with a plus or minus 10 percent tap range.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-FEEDER-01",
+    "total_quantity": 3,
+    "category": "interconnect",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-SWITCH-001",
+    "resource_type": "load_break_switch",
+    "resource_description": "Motor-operated load break switch, 15 kV class and 600 A continuous.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-FEEDER-01",
+    "total_quantity": 4,
+    "category": "interconnect",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-CAP-001",
+    "resource_type": "capacitor_bank",
+    "resource_description": "Switched three-phase shunt capacitor bank, 600 kvar at 13.2 kV.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-FEEDER-01",
+    "total_quantity": 2,
+    "category": "other",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-SOLAR-001",
+    "resource_type": "solar_panels",
+    "resource_description": "Photovoltaic module, 415 W DC at standard test conditions.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-DER-01",
+    "total_quantity": 18,
+    "category": "source",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-INVERTER-001",
+    "resource_type": "solar_inverter",
+    "resource_description": "Grid-tied three-phase string inverter, 10 kW AC, 208 V output.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-DER-01",
+    "total_quantity": 3,
+    "category": "interconnect",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-BATTERY-001",
+    "resource_type": "battery_storage",
+    "resource_description": "Bidirectional battery cabinet, 60 kWh usable storage and 30 kW converter.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-DER-01",
+    "total_quantity": 2,
+    "category": "power_storage",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-GENERATOR-001",
+    "resource_type": "diesel_generator",
+    "resource_description": "Standby generator, 125 kW at 480 V three-phase, 60 Hz.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-DER-01",
+    "total_quantity": 1,
+    "category": "source",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-LOAD-001",
+    "resource_type": "resistive_load_bank",
+    "resource_description": "Stepped resistive load bank, 75 kW at 480 V three-phase.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-LOAD-01",
+    "total_quantity": 4,
+    "category": "sink",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-LOAD-002",
+    "resource_type": "programmable_ac_load",
+    "resource_description": "Programmable three-phase AC load, 12 kVA at 208 V with adjustable power factor.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-LOAD-01",
+    "total_quantity": 3,
+    "category": "sink",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-EVSE-001",
+    "resource_type": "ev_charger",
+    "resource_description": "Level 2 charging station, 7.7 kW at 240 V and 32 A.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-LOAD-01",
+    "total_quantity": 6,
+    "category": "sink",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-MOTOR-001",
+    "resource_type": "induction_motor",
+    "resource_description": "Three-phase squirrel-cage induction motor, 15 hp, 460 V, four poles.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-LOAD-01",
+    "total_quantity": 5,
+    "category": "sink",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-RELAY-001",
+    "resource_type": "protection_relay",
+    "resource_description": "Digital feeder protection relay with phase and ground overcurrent, 1 A current inputs.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-PROTECT-01",
+    "total_quantity": 8,
+    "category": "protection",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-CT-001",
+    "resource_type": "current_transformer",
+    "resource_description": "Window-type current transformer, 400:5 A ratio for feeder metering.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-PROTECT-01",
+    "total_quantity": 11,
+    "category": "other",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-METER-001",
+    "resource_type": "power_quality_meter",
+    "resource_description": "Three-phase power quality meter, up to 480 V line-to-line, with waveform capture.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-PROTECT-01",
+    "total_quantity": 4,
+    "category": "other",
+    "available": true
+  },
+  {
+    "resource_id": "NYU-BREAKER-002",
+    "resource_type": "circuit_breaker",
+    "resource_description": "Molded-case three-pole breaker, 480 V and 225 A, held offline for unavailable-resource tests.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-PROTECT-01",
+    "total_quantity": 2,
+    "category": "protection",
+    "available": false
+  },
+  {
+    "resource_id": "NYU-CPU-001",
+    "resource_type": "cpu_cores",
+    "resource_description": "CPU cores allocated to the real-time simulation host.",
+    "site_id": "NYU",
+    "simulator_id": "NYU-SIM-COMPUTE-01",
+    "total_quantity": 12,
+    "category": "other",
+    "available": true
+  }
+]
