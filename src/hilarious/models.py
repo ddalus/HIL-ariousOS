@@ -31,10 +31,10 @@ class Resource:
     resource_type: str
     site_id: str
     simulator_id: str
-    available: bool = True
     total_quantity: int
     scheduled_quantity: int
     category: str  # source, sink, interconnect, other
+    available: bool
 
 
 @dataclass

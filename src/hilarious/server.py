@@ -1,5 +1,8 @@
 
+from asyncio import to_thread
+from contextlib import asynccontextmanager
 from os import getenv
+from threading import Event, Thread
 
 import yaml
 
@@ -7,13 +10,26 @@ from fastapi import FastAPI, Body, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, ValidationError
 
-from .models import DEFAULT_SIMULATED_TIME, Job, JobStatus, ResourceRequest
+from . import scheduler
+from .models import DEFAULT_SIMULATED_TIME, Job, JobStatus, Resource, ResourceRequest
 from .job_manager import JobManager
-from .resource_manager import ResourceManager, set_manager
+from .resource_manager import ReservationError, ResourceManager, set_manager
+
+# Non-blocking polling for scheduler queue
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    stop = Event()
+    worker = Thread(target=scheduler.poll_queue, args=(stop,), name="scheduler")
+    worker.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        await to_thread(worker.join)
 
 
 # creates server and job/resource managers
-app = FastAPI(title="HIL-ariousOS Home Server")
+app = FastAPI(title="HIL-ariousOS Home Server", lifespan=lifespan)
 job_manager = JobManager()
 site_id = getenv("SITE_ID")
 if not site_id:
@@ -27,6 +43,11 @@ class ResourceInput(BaseModel):
     resource_type: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1)
     site_id: str | None = None
+
+
+class RemoteReservationInput(BaseModel):
+    resource_id: str = Field(min_length=1)
+    quantity: int = Field(ge=1, strict=True)
 
 
 # descibes incoming experments
@@ -68,12 +89,54 @@ def get_job(job_id: str):
     return jsonable_encoder(job)
 
 
+# Queue the job for the scheduler; execution has not started yet.
 @app.post("/jobs/{job_id}/start")
 def start_job(job_id: str):
-    if not job_manager.update_status(job_id, JobStatus.RUNNING):
+    try:
+        scheduled = job_manager.schedule_job(job_id)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+    if not scheduled:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    return {"job_id": job_id, "status": JobStatus.RUNNING.value}
+    return {"job_id": job_id, "status": JobStatus.WAITING.value}
+
+
+def _get_local_resource(resource_id: str) -> Resource:
+    resource = next(
+        (
+            item for item in resource_manager.list_resources()
+            if item.resource_id == resource_id
+            and item.site_id == resource_manager.site_id
+        ),
+        None,
+    )
+    if resource is None:
+        raise HTTPException(status_code=404, detail="Local resource not found")
+    return resource
+
+
+@app.post("/jobs/{job_id}/reserve_remote")
+def reserve_remote(job_id: str, reservation: RemoteReservationInput):
+    resource = _get_local_resource(reservation.resource_id)
+    try:
+        resource_manager.reserve(resource, reservation.quantity, job_id=job_id)
+    except ReservationError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+    return jsonable_encoder(resource)
+
+
+@app.post("/jobs/{job_id}/release_remote")
+def release_remote(job_id: str, reservation: RemoteReservationInput):
+    resource = _get_local_resource(reservation.resource_id)
+    try:
+        resource_manager.release(resource, reservation.quantity, job_id=job_id)
+    except ReservationError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+    return jsonable_encoder(resource)
 
 
 # submit yaml
