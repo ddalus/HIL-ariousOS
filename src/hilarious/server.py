@@ -147,6 +147,10 @@ def get_job(job_id: str):
 # Queue an existing submission, or report its current status if already scheduled.
 @app.post("/jobs/{job_id}/start")
 def start_job(job_id: str, authenticated_user_id: str | None = Depends(authenticate_user)):
+    job = job_manager.get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+
     if (
         authenticated_user_id is not None
         and job.user_id != authenticated_user_id
