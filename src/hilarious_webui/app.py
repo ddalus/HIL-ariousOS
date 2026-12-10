@@ -21,6 +21,7 @@ PAGE = """<!doctype html>
     table { border-collapse: collapse; width: 100%; }
     th, td { border-bottom: 1px solid #ccc; padding: .4rem; text-align: left; overflow-wrap: anywhere; }
     pre { background: #f4f4f4; padding: .75rem; overflow-x: auto; }
+    summary { cursor: pointer; font-weight: bold; }
     .error { color: #a52323; }
   </style>
 </head>
@@ -49,13 +50,21 @@ PAGE = """<!doctype html>
         <section>
           <h3>{{ site.site_id }}</h3>
           {% for label, records, error in site.sections %}
-            <h4>{{ label }}</h4>
+            {% if label == "Resources" %}
+              <details>
+                <summary>{{ label }}</summary>
+            {% else %}
+              <h4>{{ label }}</h4>
+            {% endif %}
             {% if error %}
               <p class="error">Could not load {{ label|lower }}: {{ error }}</p>
             {% elif not records %}
               <p>No {{ label|lower }}.</p>
             {% else %}
               <pre>{{ records|tojson(indent=2) }}</pre>
+            {% endif %}
+            {% if label == "Resources" %}
+              </details>
             {% endif %}
           {% endfor %}
         </section>

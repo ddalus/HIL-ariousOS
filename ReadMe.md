@@ -71,6 +71,23 @@ Invoke-RestMethod `
 
 The Home Server returns a generated job ID and initial status.
 
+To submit and queue the example job from Bash, run this from the project root
+with `curl` and `jq` installed and both the UML and NYU site servers running:
+
+```bash
+site_url='http://127.0.0.1:8000'
+submission=$(curl --fail-with-body --silent --show-error \
+  --header 'Content-Type: application/x-yaml' \
+  --data-binary '@examples/test_job.yaml' \
+  "$site_url/jobs") &&
+job_id=$(jq -er '.job_id | strings | select(length > 0) | @uri' <<< "$submission") &&
+curl --fail-with-body --silent --show-error \
+  --request POST "$site_url/jobs/$job_id/start"
+```
+
+The first request uploads the YAML file. The second uses the returned job ID
+to queue the job for scheduling.
+
 ## API Endpoints
 
 | Method | Endpoint         | Description                |
@@ -79,3 +96,4 @@ The Home Server returns a generated job ID and initial status.
 | GET    | `/jobs`          | List submitted jobs        |
 | GET    | `/jobs/{job_id}` | Retrieve a job             |
 | POST   | `/jobs`          | Submit a YAML experiment   |
+| POST   | `/jobs/{job_id}/start` | Queue a submitted job |

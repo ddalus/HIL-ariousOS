@@ -15,4 +15,4 @@ required_resources:
     site_id: NYU
 
 # Time in seconds it would take to simulate job execution
-simulated_time: 1
+simulated_time: 60

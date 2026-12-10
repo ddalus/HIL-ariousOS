@@ -114,6 +114,21 @@ def list_resources():
 def list_jobs():
     return jsonable_encoder(job_manager.list_jobs())
 
+# Get the current job queue for this server
+@app.get("/queue")
+def list_queue():
+    queue_snapshot = scheduler._job_queue.copy()
+    waiting_jobs = {
+        job.job_id: job
+        for job in job_manager.list_jobs()
+        if job.status is JobStatus.WAITING
+    }
+    return jsonable_encoder([
+        waiting_jobs[job.job_id]
+        for job in queue_snapshot
+        if job.job_id in waiting_jobs
+    ])
+
 
 # find one job by uuid
 @app.get("/jobs/{job_id}")
