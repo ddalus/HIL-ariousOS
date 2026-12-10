@@ -1,4 +1,3 @@
-
 import json
 from asyncio import to_thread
 from contextlib import asynccontextmanager
@@ -10,7 +9,7 @@ from urllib.request import Request, urlopen
 
 import yaml
 
-from fastapi import FastAPI, Body, HTTPException
+from fastapi import FastAPI, Body, HTTPException, Depends
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field, ValidationError
 
@@ -18,6 +17,7 @@ from . import scheduler
 from .models import DEFAULT_SIMULATED_TIME, Job, JobStatus, Resource, ResourceRequest
 from .job_manager import JobManager
 from .resource_manager import ReservationError, ResourceManager, set_manager
+from .auth import authenticate_user
 
 _logger = getLogger(__name__)
 
@@ -146,7 +146,24 @@ def get_job(job_id: str):
 
 # Queue the job for the scheduler; execution has not started yet.
 @app.post("/jobs/{job_id}/start")
-def start_job(job_id: str):
+def start_job(
+    job_id: str,
+    authenticated_user_id: str | None = Depends(authenticate_user)
+):
+    job = job_manager.get_job(job_id)
+
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if (
+        authenticated_user_id is not None
+        and job.user_id != authenticated_user_id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Cannot start another user's job"
+        )
+
     try:
         scheduled = job_manager.schedule_job(job_id)
     except ValueError as error:
@@ -197,8 +214,10 @@ def release_remote(job_id: str, reservation: RemoteReservationInput):
 # submit yaml
 @app.post("/jobs", status_code=201)
 def submit_job(
-    raw_yaml: str = Body(..., media_type="application/x-yaml")
+    raw_yaml: str = Body(..., media_type="application/x-yaml"),
+    authenticated_user_id: str | None = Depends(authenticate_user)
 ):
+
     try:
         data = yaml.safe_load(raw_yaml)
         submission = JobInput.model_validate(data)
@@ -209,6 +228,14 @@ def submit_job(
             detail=str(error)
         ) from error
 
+    if (
+        authenticated_user_id is not None
+        and submission.user_id != authenticated_user_id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Cannot submit a job for another user"
+        )
 
     resources = [
         ResourceRequest(
@@ -235,4 +262,3 @@ def submit_job(
         "name": job.name,
         "status": job.status.value
     }
-
