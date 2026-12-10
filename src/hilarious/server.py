@@ -144,17 +144,9 @@ def get_job(job_id: str):
     return jsonable_encoder(job)
 
 
-# Queue the job for the scheduler; execution has not started yet.
+# Queue an existing submission, or report its current status if already scheduled.
 @app.post("/jobs/{job_id}/start")
-def start_job(
-    job_id: str,
-    authenticated_user_id: str | None = Depends(authenticate_user)
-):
-    job = job_manager.get_job(job_id)
-
-    if job is None:
-        raise HTTPException(status_code=404, detail="Job not found")
-
+def start_job(job_id: str, authenticated_user_id: str | None = Depends(authenticate_user)):
     if (
         authenticated_user_id is not None
         and job.user_id != authenticated_user_id
@@ -163,16 +155,13 @@ def start_job(
             status_code=403,
             detail="Cannot start another user's job"
         )
-
+    
     try:
-        scheduled = job_manager.schedule_job(job_id)
+        job_manager.schedule_job(job_id)
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
-    if not scheduled:
-        raise HTTPException(status_code=404, detail="Job not found")
-
-    return {"job_id": job_id, "status": JobStatus.WAITING.value}
+    return {"job_id": job_id, "status": job.status.value}
 
 
 def _get_local_resource(resource_id: str) -> Resource:
@@ -254,7 +243,7 @@ def submit_job(
         simulated_time=submission.simulated_time,
     )
 
-    # Store the job
+    # Store the job and hand it off to the scheduler.
     job_manager.submit_job(job)
 
     return {

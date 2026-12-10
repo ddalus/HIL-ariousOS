@@ -33,4 +33,4 @@ required_resources:
     quantity: 6
     site_id: NYU
 
-simulated_time: 1
+simulated_time: 30

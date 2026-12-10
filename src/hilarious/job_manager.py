@@ -1,5 +1,6 @@
 
 from collections.abc import Iterable, Mapping
+from threading import Lock
 
 from .models import Job, JobStatus, Resource
 from .remote_resource_manager import RemoteResourceManager
@@ -17,13 +18,17 @@ class JobManager:
     # Initialize an empty in-memory job registry.
     def __init__(self):
         self.jobs: dict[str, Job] = {}
+        self._schedule_lock = Lock()
 
-    # Register a job without scheduling it; reject duplicate IDs.
+    # Register and queue a new job; reject duplicate IDs.
     def submit_job(self, job: Job) -> str:
         if job.job_id in self.jobs:
             raise ValueError("Job ID already exists")
+        if job.status is not JobStatus.SUBMITTED:
+            raise ValueError("New jobs must have submitted status")
 
         self.jobs[job.job_id] = job
+        self.schedule_job(job.job_id)
 
         return job.job_id
 
@@ -55,16 +60,19 @@ class JobManager:
     def schedule_job(self, job_id: str) -> bool:
         from . import scheduler
 
-        job = self.get_job(job_id)
-        if job is None:
-            return False
-        if job.status is not JobStatus.SUBMITTED:
-            raise ValueError("Only submitted jobs can be scheduled")
+        with self._schedule_lock:
+            job = self.get_job(job_id)
+            if job is None:
+                return False
+            if job.status in (JobStatus.WAITING, JobStatus.RUNNING, JobStatus.COMPLETED):
+                return True  # Already scheduled if it has these job statuses
+            if job.status is not JobStatus.SUBMITTED:
+                raise ValueError("Only submitted jobs can be scheduled")
 
-        if not self.update_status(job_id, JobStatus.WAITING):
-            return False
-        scheduler.schedulejob(job)
-        return True
+            if not self.update_status(job_id, JobStatus.WAITING):
+                return False
+            scheduler.schedulejob(job)
+            return True
 
     # Release local and remote resources from a job
     @staticmethod
