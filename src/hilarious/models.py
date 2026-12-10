@@ -7,6 +7,8 @@ from enum import Enum
 # in its YAML definition
 DEFAULT_SIMULATED_TIME = 0
 SIMULATED_TIME_ENGINE = "SimulatedTime"
+LOCAL_EXECUTION_MODE = "local"
+DISTRIBUTED_EXECUTION_MODE = "distributed"
 
 
 class JobStatus(str, Enum):
@@ -74,17 +76,15 @@ class Results:
 # sumbiited HIl excprment
 @dataclass
 class Job:
-    name: str  # Name of the job
-    user_id: str  # UID of the requester
-    required_resources: list[ResourceRequest]  # List of required Resources to carry out the job
+    name: str
+    user_id: str
+    required_resources: list[ResourceRequest]
 
-    # Job ID is created by us
     job_id: str = field(
         default_factory=lambda: str(uuid.uuid4())
     )
-    
-    # Initialize default status
-    status: JobStatus = JobStatus.SUBMITTED
 
+    status: JobStatus = JobStatus.SUBMITTED
     results: Results = field(default_factory=Results)
     simulated_time: int = DEFAULT_SIMULATED_TIME
+    execution_mode: str = LOCAL_EXECUTION_MODE
